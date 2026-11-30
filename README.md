@@ -106,7 +106,8 @@ You need Node.js 22.19 or later (24 recommended, see `.nvmrc`) and
 
    Dex Web saves them to `~/.dex/connectors/connections.json`; copy its path from **Local store**.
 4. **Configure:** `cp .env.example .env`, then fill in:
-   - `REVIEW_API_URL` and `REVIEW_API_KEY` (Dex Cloud staging), and `SIGNUP_REVIEW_SINCE`.
+   - `REVIEW_API_URL` and `REVIEW_API_KEY`, and `SIGNUP_REVIEW_SINCE`. The Dex Cloud staging review API is served
+     only inside the platform's cluster, so a local run needs a review API it can reach.
    - `SLACK_REVIEW_CHANNEL` and `SIGNUP_REVIEWER_SLACK_IDS`.
    - `DEX_CONNECTOR_CONFIG_FILE`: the path of `connections.json`.
    - The harness and model:

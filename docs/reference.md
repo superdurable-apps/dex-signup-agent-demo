@@ -194,8 +194,8 @@ Scenarios:
 **Eino tests** (`make test-eino`, [`eino/`](../eino)): no real model, Slack or Gmail either.
 
 - Unit tests (`eino/internal/signup`) port `test/review-state.test.ts`, `test/review-replies.test.ts`,
-  `test/profile-sources.test.ts`, `test/signup-agent.test.ts`, `test/signup-answers.test.ts` and
-  `test/connector-fences.test.ts` (the released Go Slack and Gmail operations with the real fence over a fake
+  `test/profile-sources.test.ts`, `test/signup-agent.test.ts`, `test/signup-answers.test.ts`,
+  `test/review-api-url.test.ts` and `test/connector-fences.test.ts` (the released Go Slack and Gmail operations with the real fence over a fake
   transport and sdkgo's fake Step context; the Gmail fake replaces the Message-ID of each Sent copy, as Gmail does),
   plus a Worker killed after Gmail accepted the send, whose next attempt sends no second email. They also cover the
   Eino model rules and endpoints, the connector tools over the connector mocks and, through the Go connector tool
@@ -222,5 +222,6 @@ Scenarios:
 dropped for a disputed thread); the review records read from tool results and never from a turn note; the index
 refusing a thread two accounts claim; the optional sign-up answers (`jobTitle`, `company`, `purpose`) read when
 present, absent or empty, given to the agent only when present, and shown escaped and cut in the review post; the connector tools' session policies, which set no send cap, and each tool call pinning the connectors' declared cap of 3; a decision note told apart as posted, not posted or unknown; the released Slack postThreadReply and Gmail sendMessage with the real SDK fence over a fake transport and a fake tool Step (`test/connector-fences.test.ts`): the cap of 3 sends, Slack's read-back of a checkpointed `ts`, Gmail's Sent Mail read-back by `X-Dex-Message-ID` (the fake replaces the Message-ID of each Sent copy, as Gmail does), a Worker killed after Gmail accepted the send whose next attempt sends no second email, a definite failure never resent, and a second fenced write in one Step taking over its checkpoint; a send of a draft told apart as sent or possibly sent; the
-pi model rules and custom endpoints; and `fetch_profile`'s checks for private addresses, redirects to private
+pi model rules and custom endpoints; the ReviewAPI and usage clients' URL rule (`test/review-api-url.test.ts`: HTTPS,
+or HTTP to a `*.svc.cluster.local` or loopback host); and `fetch_profile`'s checks for private addresses, redirects to private
 addresses and linear-time parsing of adversarial HTML.
