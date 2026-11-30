@@ -98,7 +98,8 @@ from a structured tool record, never from a turn note.
 
 ## Running it locally
 
-Dex Cloud does not serve the usage operations yet. Run the stand-in next to the agent:
+Dex Cloud serves the usage operations inside its cluster only, so a local run uses the stand-in, which serves the same
+contract. Run it next to the agent:
 
 ```bash
 npm run usage-standin            # prints ONBOARDING_USAGE_API_URL and ONBOARDING_USAGE_API_KEY for .env
@@ -112,8 +113,8 @@ account, set `"milestones": {"firstSignInAt": "-5d"}` and `"lastActivityAt": "-5
 
 ## Limits
 
-- The usage operations are a proposal (docs/usage-api.md). Until Dex Cloud serves them, a hosted Project with the
-  wizard on needs a reachable stand-in, which only makes sense for a demo.
+- A hosted Project uses the platform's usage operations (docs/usage-api.md) through the default, the review API's
+  URL and key; the stand-in is for local runs.
 - The watcher reads every running onboarding's history each round, which suits hundreds of accounts. For many more,
   the check-in appointment would move to a Dex Timer of its own.
 - The admins approve every nudge. The tools cap the nudges whatever the model asks, but whether a `send` came from an

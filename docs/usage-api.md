@@ -2,8 +2,8 @@
 
 The onboarding wizard reads each account's usage through two read-only operations of the Dex Cloud account review
 API: the same base URL, keys, JSON conventions and error codes as `list-pending`, `get`, `approve` and `reject`.
-Dex Cloud does not serve them yet; until it does, [`tools/usage-standin.ts`](../tools/usage-standin.ts) serves this
-contract locally. [`src/usage-api.ts`](../src/usage-api.ts) is the client.
+Dex Cloud serves them, so `ONBOARDING_USAGE_API_URL` and `ONBOARDING_USAGE_API_KEY` default to the review API's URL
+and key; for local runs, [`tools/usage-standin.ts`](../tools/usage-standin.ts) serves the same contract. [`src/usage-api.ts`](../src/usage-api.ts) is the client.
 
 ## `POST /v1/account-review/get-usage`
 
