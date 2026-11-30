@@ -4,6 +4,8 @@
 
 import { z } from "zod";
 
+import { isAcceptedReviewApiUrl, reviewApiUrlRule } from "./review-api.ts";
+
 const time = z.string().min(1);
 const optionalTime = time.nullish().transform((value) => value ?? null);
 
@@ -98,9 +100,8 @@ export class UsageApiClient {
   private readonly apiKey: string;
 
   public constructor(settings: { readonly baseUrl: string; readonly apiKey: string }) {
-    const url = new URL(settings.baseUrl);
-    if (url.protocol !== "https:" && url.hostname !== "127.0.0.1" && url.hostname !== "localhost") {
-      throw new TypeError("ONBOARDING_USAGE_API_URL must use HTTPS");
+    if (!isAcceptedReviewApiUrl(new URL(settings.baseUrl))) {
+      throw new TypeError(`ONBOARDING_USAGE_API_URL ${reviewApiUrlRule}`);
     }
     this.baseUrl = settings.baseUrl.replace(/\/+$/, "");
     this.apiKey = settings.apiKey;

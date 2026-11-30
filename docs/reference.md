@@ -16,7 +16,7 @@ reads and checks it at start, and a bad value stops the start with a message tha
 | `DEX_API_KEY`, `DEX_TOKEN_URL`, `DEX_SERVER_ID` | A remote Dex server: the API key exchanged for tokens. With `DEX_API_KEY`, the other two are required |
 | `DEX_TOKEN_CA_FILE` | Optional: an extra CA the token exchange trusts (set by the platform where needed) |
 | `DEX_BLOB_CACHE_DIR` | The blob cache directory: `.dex-blob-cache` locally by default; hosted, each process uses `<dir>/<mode>` |
-| `REVIEW_API_URL`, `REVIEW_API_KEY` | Required. The Dex Cloud account review API (staging) and its key `srk_<id>_<secret>` |
+| `REVIEW_API_URL`, `REVIEW_API_KEY` | Required. The Dex Cloud account review API (staging) and its key `srk_<id>_<secret>`. The URL uses HTTPS, or HTTP to a Kubernetes Service (`*.svc.cluster.local`) or a loopback host; on staging it is `http://superverse-server.superverse-system.svc.cluster.local:8084`, reachable only inside the cluster |
 | `SIGNUP_REVIEW_SINCE` | Required. RFC 3339 time, such as `2026-11-13T00:00:00Z`: only sign-ups registered since then are reviewed |
 | `SLACK_REVIEW_CHANNEL` | Local only. Channel ID of the review posts and of the replies the Trigger takes |
 | `SIGNUP_REVIEWER_SLACK_IDS` | Local only. Comma-separated Slack member IDs whose replies count |

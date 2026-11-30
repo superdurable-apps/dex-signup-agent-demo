@@ -60,7 +60,7 @@ Set the application environment in Setup. `dex-app.yaml` declares:
 
 | Variable | Kind |
 | --- | --- |
-| `REVIEW_API_URL` | Required |
+| `REVIEW_API_URL` | Required: on staging, `http://superverse-server.superverse-system.svc.cluster.local:8084` |
 | `REVIEW_API_KEY` | Required, secret |
 | `SIGNUP_REVIEW_SINCE` | Required, an RFC 3339 time |
 | `ANTHROPIC_API_KEY` | Secret, in the `Model` requirement |
@@ -151,8 +151,12 @@ a stored graph without the binding, upload once with `Client.uploadFlowDefinitio
 
 - Only the pi harness runs hosted. `SIGNUP_AGENT_HARNESS` other than `pi` refuses to start there; the Claude Agent
   SDK harness runs only locally.
-- Egress is public HTTPS on port 443 only: `REVIEW_API_URL` and the pages `fetch_profile` reads must be on 443
-  (`fetch_profile` refuses other ports anyway).
+- The review API is reached inside the platform's cluster: `REVIEW_API_URL` (and `ONBOARDING_USAGE_API_URL`,
+  which defaults to it) is the platform's in-cluster Service address
+  `http://superverse-server.superverse-system.svc.cluster.local:8084`. Both clients accept plain HTTP only to a
+  `*.svc.cluster.local` host (or a loopback host locally) and require HTTPS for any other host. Other egress is
+  public HTTPS on port 443 only, so the pages `fetch_profile` reads must be on 443 (`fetch_profile` refuses other
+  ports anyway).
 - A reply event the relay cannot deliver to the web process before its retries run out is lost; the admin replies
   again.
 - The review channel and the reviewers are read from the binding at start: change them in Setup, then restart.
