@@ -51,6 +51,20 @@ export class ReviewApiError extends Error {
   }
 }
 
+/** What the ReviewAPI and usage clients accept, as each one's error message says after its variable's name. */
+export const reviewApiUrlRule = "must use HTTPS, or HTTP to a Kubernetes Service (*.svc.cluster.local) or a loopback host";
+
+/**
+ * Whether a ReviewAPI base URL is acceptable: HTTPS anywhere, or plain HTTP to a Kubernetes Service name, whose
+ * traffic stays inside the cluster, or to a loopback host for local runs and tests.
+ */
+export function isAcceptedReviewApiUrl(url: URL): boolean {
+  if (url.protocol === "https:") {
+    return true;
+  }
+  return url.protocol === "http:" && (url.hostname.endsWith(".svc.cluster.local") || url.hostname === "127.0.0.1" || url.hostname === "localhost");
+}
+
 /** Calls the ReviewAPI: one POST with a JSON body per operation. The key is never logged or stored in Flow state. */
 export class ReviewApiClient {
   private readonly baseUrl: string;
@@ -58,9 +72,8 @@ export class ReviewApiClient {
 
   public constructor(settings: { readonly baseUrl: string; readonly apiKey: string }) {
     this.settings = settings;
-    const url = new URL(settings.baseUrl);
-    if (url.protocol !== "https:" && url.hostname !== "127.0.0.1" && url.hostname !== "localhost") {
-      throw new TypeError("REVIEW_API_URL must use HTTPS");
+    if (!isAcceptedReviewApiUrl(new URL(settings.baseUrl))) {
+      throw new TypeError(`REVIEW_API_URL ${reviewApiUrlRule}`);
     }
     this.baseUrl = settings.baseUrl.replace(/\/+$/, "");
   }

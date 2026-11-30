@@ -31,8 +31,8 @@ With `ONBOARDING_ENABLED=true`, a second agent takes over each account the revie
 [Vercel AI SDK](https://ai-sdk.dev) agent on the Dex Vercel AI adapter, one session `onboarding-<accountId>` per
 account. It tracks the account's usage at check-ins it schedules itself, posts a report with the key metrics and its
 insights in one Slack thread per account, and, when usage stalls, drafts a personal follow-up email for an admin to
-`send`. Dex Cloud does not serve the usage operations yet, so locally they come from a stand-in (`npm run
-usage-standin`). See [docs/onboarding.md](docs/onboarding.md) and the proposed [usage operations](docs/usage-api.md).
+`send`. Hosted, it reads the usage operations Dex Cloud serves on the review API; locally they come from a stand-in
+(`npm run usage-standin`). See [docs/onboarding.md](docs/onboarding.md) and the [usage operations](docs/usage-api.md).
 
 ## Architecture
 
@@ -106,7 +106,8 @@ You need Node.js 22.19 or later (24 recommended, see `.nvmrc`) and
 
    Dex Web saves them to `~/.dex/connectors/connections.json`; copy its path from **Local store**.
 4. **Configure:** `cp .env.example .env`, then fill in:
-   - `REVIEW_API_URL` and `REVIEW_API_KEY` (Dex Cloud staging), and `SIGNUP_REVIEW_SINCE`.
+   - `REVIEW_API_URL` and `REVIEW_API_KEY`, and `SIGNUP_REVIEW_SINCE`. The Dex Cloud staging review API is served
+     only inside the platform's cluster, so a local run needs a review API it can reach.
    - `SLACK_REVIEW_CHANNEL` and `SIGNUP_REVIEWER_SLACK_IDS`.
    - `DEX_CONNECTOR_CONFIG_FILE`: the path of `connections.json`.
    - The harness and model:

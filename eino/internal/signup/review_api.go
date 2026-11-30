@@ -121,14 +121,24 @@ type ReviewAPIClient struct {
 	http    *http.Client
 }
 
-// NewReviewAPIClient checks the base URL: HTTPS, or a local test address.
+// acceptedReviewAPIURL is whether a ReviewAPI base URL is acceptable: HTTPS anywhere, or plain HTTP to a Kubernetes
+// Service name, whose traffic stays inside the cluster, or to a loopback host for local runs and tests.
+func acceptedReviewAPIURL(parsed *url.URL) bool {
+	if parsed.Scheme == "https" {
+		return true
+	}
+	host := strings.ToLower(parsed.Hostname())
+	return parsed.Scheme == "http" && (strings.HasSuffix(host, ".svc.cluster.local") || host == "127.0.0.1" || host == "localhost")
+}
+
+// NewReviewAPIClient checks the base URL: HTTPS, or HTTP to a Kubernetes Service or a loopback host.
 func NewReviewAPIClient(baseURL, apiKey string) (*ReviewAPIClient, error) {
 	parsed, err := url.Parse(baseURL)
 	if err != nil || parsed.Scheme == "" {
 		return nil, errors.New("REVIEW_API_URL is not a URL")
 	}
-	if parsed.Scheme != "https" && parsed.Hostname() != "127.0.0.1" && parsed.Hostname() != "localhost" {
-		return nil, errors.New("REVIEW_API_URL must use HTTPS")
+	if !acceptedReviewAPIURL(parsed) {
+		return nil, errors.New("REVIEW_API_URL must use HTTPS, or HTTP to a Kubernetes Service (*.svc.cluster.local) or a loopback host")
 	}
 	return &ReviewAPIClient{
 		baseURL: strings.TrimRight(baseURL, "/"),

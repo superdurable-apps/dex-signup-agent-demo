@@ -1,4 +1,4 @@
-// A stand-in for the usage operations Dex Cloud does not serve yet (docs/usage-api.md): get-usage and list-active,
+// A local stand-in for the usage operations Dex Cloud serves (docs/usage-api.md): get-usage and list-active,
 // answered from a JSON file that you edit while it runs, so a local onboarding can be walked through any usage story.
 // The tests use the same class in memory. Never point a hosted Project at it.
 //
