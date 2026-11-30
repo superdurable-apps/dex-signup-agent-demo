@@ -1,6 +1,6 @@
 // Client of the account usage operations the onboarding agent reads: one account's usage, and the active accounts
-// approved since a time. They are a proposed extension of the Dex Cloud account review API (docs/usage-api.md); until
-// the platform serves them, ONBOARDING_USAGE_API_URL points at the stand-in (scripts/usage-api-standin.ts).
+// approved since a time. Dex Cloud serves them on its account review API (docs/usage-api.md), the default URL; for
+// local runs, ONBOARDING_USAGE_API_URL points at the stand-in (tools/usage-standin.ts).
 
 import { z } from "zod";
 
