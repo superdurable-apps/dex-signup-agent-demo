@@ -70,7 +70,7 @@ export function decideNextStep(userTexts: readonly string[], seen: readonly Seen
       recommendation: isRejected ? "reject" : "approve",
       reasons: isRejected ? ["The email domain is disposable"] : ["Maintains <durable-queue> & more (340 stars) on GitHub"],
       emailSubject: "Welcome to Dex Cloud",
-      emailBody: "Hi Ada,\n\nWelcome to Dex Cloud (draft 1).\n\nThe Dex Cloud team",
+      emailBody: "Hi Ada,\n\nWelcome to Dex Cloud (draft 1).\n\nOrder Support Agent, an agent with approvals: https://docs.superdurable.io/examples/order-support-agent/\nCustomer Refund, the Quick Start example: https://docs.superdurable.io/examples/customer-refund/\n\nLong\nCEO and co-founder, SuperDurable",
     });
     return follow([tool("github_user", { login }), review], seen);
   }
@@ -115,7 +115,7 @@ export function decideNextStep(userTexts: readonly string[], seen: readonly Seen
     return { kind: "answer", text: "Holding." };
   }
   if (reply !== undefined) {
-    const draft = tool("post_draft", { subject: "Welcome to Dex Cloud", body: `Hi Ada,\n\nWelcome to Dex Cloud. Revised: ${reply}\n\nThe Dex Cloud team` });
+    const draft = tool("post_draft", { subject: "Welcome to Dex Cloud", body: `Hi Ada,\n\nWelcome to Dex Cloud. Revised: ${reply}\n\nLong\nCEO and co-founder, SuperDurable` });
     return follow([email.includes(multiCallApplicantWord) ? tools(draft, tool("reply_in_thread", { text: "Here is the new draft." })) : draft], seen);
   }
   return { kind: "answer", text: "ok" };

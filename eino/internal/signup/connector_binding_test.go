@@ -74,7 +74,7 @@ func (harness bindingHarness) run(t *testing.T, step *singledispatchtest.Context
 	return attempt
 }
 
-const reviewArguments = `{"recommendation":"approve","reasons":["Builds <things>"],"emailSubject":"Welcome","emailBody":"Hi Ada"}`
+const reviewArguments = `{"recommendation":"approve","reasons":["Builds <things>"],"emailSubject":"Welcome","emailBody":"Hi Ada\nhttps://docs.superdurable.io/examples/order-support-agent/\nhttps://docs.superdurable.io/examples/customer-refund/"}`
 
 func TestPostReviewPostsOnceUnderTheConnectorsCallIdentityAndRecordsTheThread(t *testing.T) {
 	harness := newBindingHarness(t)
@@ -89,7 +89,7 @@ func TestPostReviewPostsOnceUnderTheConnectorsCallIdentityAndRecordsTheThread(t 
 	if value["thread"].(map[string]any)["ts"] != "1710000100.000100" || value["draft"].(map[string]any)["number"] != float64(1) {
 		t.Fatalf("value = %s", attempt.Value)
 	}
-	if email := value["email"].(map[string]any); email["subject"] != "Welcome" || email["body"] != "Hi Ada" {
+	if email := value["email"].(map[string]any); email["subject"] != "Welcome" || email["body"] != "Hi Ada\nhttps://docs.superdurable.io/examples/order-support-agent/\nhttps://docs.superdurable.io/examples/customer-refund/" {
 		t.Fatalf("email = %v", email)
 	}
 	calls := harness.slack.PostChannelMessage().Calls()

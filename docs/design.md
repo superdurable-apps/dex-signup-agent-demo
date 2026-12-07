@@ -17,8 +17,10 @@ The prompt is `signupAgentPrompt` in [`src/signup-agent.ts`](../src/signup-agent
    their own. Never invent facts: every reason is something a tool returned, something the sign-up data says (the
    three answers called self-reported), or the absence of information.
 3. Call **post_review** once, with the recommendation, one to six short reasons and a welcome email draft. The
-   applicant's name is used exactly as the sign-up data gives it. Never call post_review again, even when its
-   outcome is unknown. Then end the turn and wait.
+   applicant's name is used exactly as the sign-up data gives it. The email links 2 or 3 Dex examples (see
+   [Dex examples in the email](#dex-examples-in-the-email)), never mentions an invite code or the sign-up method, and is
+   signed "Long" / "CEO and co-founder, SuperDurable". Never call post_review again, even when its outcome is
+   unknown. Then end the turn and wait.
 4. Replies arrive as `[slack <ts>] <@user>: <text>`, and only from listed reviewers:
    - `approve` → approve_account; `reject <reason>` → reject_account; unclear replies or disagreement → ask with
      reply_in_thread.
@@ -256,6 +258,28 @@ exactly one note of it with reply_in_thread, which is also the review's closing 
 - For an outcome Gmail leaves unknown after the cap (or a Gmail defect), the call is recorded as `outcome_unknown`,
   and the draft counts as possibly sent. The model sees only Dex's unknown-outcome text; its note, as the prompt
   says, tells the admins that the email may have gone out and to check Sent Mail before sending it by hand.
+
+## Dex examples in the email
+
+The prompt lists the twelve examples of [docs.superdurable.io/examples](https://docs.superdurable.io/examples/), each
+with its link, what it does and its SDKs. The model links the 2 or 3 closest to what the applicant wants to build:
+`purpose` first, then `company` and `jobTitle`, then its research. At least one is an AI agent example (Sign-up Review
+Agent, Release Watch Agent or Order Support Agent), and a third only when it fits clearly too. With nothing to go on, it
+links Sign-up Review Agent and Release Watch Agent, complete agents that run on Dex Cloud; the email calls them agents, not apps. Each example gets one line: its name, why it fits, and the link; a Chinese email links the `/zh-Hans` copy.
+
+The tools check the links, so a made-up one never reaches Slack: post_review and post_draft refuse any
+docs.superdurable.io link that is not one of the listed pages, and post_review refuses a first draft that links fewer
+than 2 or more than 3 of them, or none of the agent examples. A refusal posts nothing, and the model fixes the email and calls again. post_draft does
+not count, so a reviewer can ask for other examples or none. When the docs add or rename an example, change the list
+in `signupAgentPrompt` and copy the prompt into `eino/internal/signup/prompt.txt`.
+
+## Invite codes
+
+Applicants type their invite code into "What brings you here?". `inviteCodes` in `src/signup-agent.ts` (and
+`InviteCodes` in the Go harness) lists the codes, now only `durable-friends`; a `purpose` that equals one, case,
+punctuation and a final "s" aside, reaches the agent as `inviteCode` instead of `purpose`, and the review post shows it
+as *Invite code*. The prompt says it is never a purpose and never goes in the email. The onboarding agent reads it the
+same way. Add a code to both lists when a new one goes out.
 
 ## Reply routing and the Trigger
 
