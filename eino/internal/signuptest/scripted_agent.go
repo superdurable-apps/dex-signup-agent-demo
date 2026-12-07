@@ -145,7 +145,7 @@ func DecideNextStep(userTexts []string, seen []SeenResult) ScriptedStep {
 		}
 		review := tool("post_review", map[string]any{
 			"recommendation": recommendation, "reasons": reasons, "emailSubject": "Welcome to Dex Cloud",
-			"emailBody": "Hi Ada,\n\nWelcome to Dex Cloud (draft 1).\n\nThe Dex Cloud team",
+			"emailBody": "Hi Ada,\n\nWelcome to Dex Cloud (draft 1).\n\nLong\nCEO and co-founder, SuperDurable",
 		})
 		return follow([]ScriptedStep{tool("github_user", map[string]any{"login": login}), review}, seen)
 	}
@@ -208,7 +208,7 @@ func DecideNextStep(userTexts []string, seen []SeenResult) ScriptedStep {
 	case reply == "hold":
 		return ScriptedStep{Kind: "answer", Text: "Holding."}
 	default:
-		draft := tool("post_draft", map[string]any{"subject": "Welcome to Dex Cloud", "body": "Hi Ada,\n\nWelcome to Dex Cloud. Revised: " + reply + "\n\nThe Dex Cloud team"})
+		draft := tool("post_draft", map[string]any{"subject": "Welcome to Dex Cloud", "body": "Hi Ada,\n\nWelcome to Dex Cloud. Revised: " + reply + "\n\nLong\nCEO and co-founder, SuperDurable"})
 		if strings.Contains(email, MultiCallApplicantWord) {
 			draft = tools(draft, tool("reply_in_thread", map[string]any{"text": "Here is the new draft."}))
 		}

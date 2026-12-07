@@ -42,7 +42,7 @@ export function nextOnboardingStep(userTexts: readonly string[], results: readon
     } else {
       plan.push({ name: "post_report_update", input: { changes: "No activity since the first sign-in.", insights: ["Stalled before creating a project."] } });
       if (/calls for a follow-up/.test(last)) {
-        plan.push({ name: "draft_nudge", input: { subject: "Your support agent on Dex Cloud", body: "Hi Ada,\n\nDescribe your support agent to the Studio agent and it drafts the first Flow.\n\nThe Dex Cloud team", why: "stalled before the first project" } });
+        plan.push({ name: "draft_nudge", input: { subject: "Your support agent on Dex Cloud", body: "Hi Ada,\n\nDescribe your support agent to the Studio agent and it drafts the first Flow.\n\nLong\nCEO and co-founder, SuperDurable", why: "stalled before the first project" } });
       }
       plan.push({ name: "schedule_check_in", input: { days: 3, reason: "see whether the nudge helped" } });
     }
@@ -55,7 +55,7 @@ export function nextOnboardingStep(userTexts: readonly string[], results: readon
   } else if (/: skip$/.test(last)) {
     plan.push({ name: "reply_in_thread", input: { text: "Skipped this nudge." } });
   } else if (last.startsWith("[slack ")) {
-    plan.push({ name: "draft_nudge", input: { subject: "Your support agent on Dex Cloud", body: "Hi Ada,\n\nShorter: open Studio and describe your agent.\n\nThe Dex Cloud team", why: "revised as asked" } });
+    plan.push({ name: "draft_nudge", input: { subject: "Your support agent on Dex Cloud", body: "Hi Ada,\n\nShorter: open Studio and describe your agent.\n\nLong\nCEO and co-founder, SuperDurable", why: "revised as asked" } });
   }
   return plan.find((call) => !done(call.name)) ?? { answer: "Done." };
 }
