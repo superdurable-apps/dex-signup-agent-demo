@@ -265,7 +265,7 @@ The prompt lists the twelve examples of [docs.superdurable.io/examples](https://
 with its link, what it does and its SDKs. The model links the 2 or 3 closest to what the applicant wants to build:
 `purpose` first, then `company` and `jobTitle`, then its research. At least one is an AI agent example (Sign-up Review
 Agent, Release Watch Agent or Order Support Agent), and a third only when it fits clearly too. With nothing to go on, it
-links Customer Refund (the Quick Start example) and Order Support Agent. Each example gets one line: its name, why it fits, and the link; a Chinese email links the `/zh-Hans` copy.
+links Sign-up Review Agent and Release Watch Agent, complete apps that run on Dex Cloud. Each example gets one line: its name, why it fits, and the link; a Chinese email links the `/zh-Hans` copy.
 
 The tools check the links, so a made-up one never reaches Slack: post_review and post_draft refuse any
 docs.superdurable.io link that is not one of the listed pages, and post_review refuses a first draft that links fewer
