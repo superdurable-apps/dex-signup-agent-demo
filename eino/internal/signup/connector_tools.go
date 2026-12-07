@@ -326,6 +326,9 @@ func signupConnectorTools(services *Services) []connectorTool {
 		accountID := AccountIDOf(sessionID)
 		review := reviewOf(arguments)
 		text, err := func() (string, error) {
+			if problem := DocsLinkProblem(review.EmailBody, true); problem != "" {
+				return "", refusal(problem)
+			}
 			existing, err := sessions.Review(ctx, accountID)
 			if err != nil {
 				return "", err
@@ -370,6 +373,9 @@ func signupConnectorTools(services *Services) []connectorTool {
 		var number int
 		var isApproved bool
 		err := func() error {
+			if problem := DocsLinkProblem(draft.Body, false); problem != "" {
+				return refusal(problem)
+			}
 			record, err := sessions.Review(ctx, accountID)
 			if err != nil {
 				return err
