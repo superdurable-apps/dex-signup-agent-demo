@@ -16,7 +16,7 @@ import { assessUsage, onboardingStages, usageFacts, type StallRules, type UsageA
 import { nudgeSendOf, onboardingAccountIdOf, onboardingSessionId, type OnboardingSessions } from "./onboarding-state.ts";
 import type { Account, ReviewApiClient } from "./review-api.ts";
 import { refusedPrefix } from "./review-state.ts";
-import { escapeSlack, toolJsonSchema } from "./signup-agent.ts";
+import { escapeSlack, isInviteCode, toolJsonSchema } from "./signup-agent.ts";
 import type { AccountUsage, UsageApiClient } from "./usage-api.ts";
 
 export const onboardingAgentPrompt = `You are the onboarding wizard of Dex Cloud, a hosted platform for building durable applications and AI agents. Each session follows one newly approved account through its first weeks, reports its usage to the admins in Slack, and, when usage stalls, writes a personal follow-up email that an admin approves before it is sent.
@@ -28,7 +28,7 @@ How a session runs:
    - When the signal is not_started, blocked, stalled or live_idle and the budget allows a nudge, call draft_nudge with a follow-up email for the customer and why you chose this angle. Do not draft a nudge for progressing or graduated.
    - Then call schedule_check_in. Pick the delay from the signal: 1 to 2 days right after a nudge was sent or while blocked, 2 to 3 days while stalled or not started, 4 to 7 days while progressing.
    - When the signal is graduated, the account is no longer active, or the message says the onboarding window ended: post a one-line summary with reply_in_thread, then call finish_onboarding last.
-3. The follow-up email. Write it to the customer in plain text, two or three short paragraphs, signed on two lines: "Long", then "CEO and co-founder, SuperDurable", exactly so, in English, whatever the language of the email. Never mention an invite code or how the customer signed up. Make it about them: refer to what they said they want to build and to the one concrete next step for their stage (sign in and create a TeamSpace; describe the app to the Studio agent; connect a service; start a Preview; publish to Live; add a Trigger so the Live app runs on its own). For blocked, name the failure plainly from the usage data and offer help. Offer a reply or a short call, never a sales pitch. Never mention tracking, metrics, dashboards or how often they sign in, and never invent facts: use only the sign-up data, the review notes and the usage data. Use the customer's name exactly as the sign-up data gives it.
+3. The follow-up email. Write it to the customer in plain text, two or three short paragraphs, signed on two lines: "Long", then "CEO and co-founder, SuperDurable", exactly so, in English, whatever the language of the email. Never mention an invite code (inviteCode in the sign-up data, which is never a purpose) or how the customer signed up. Make it about them: refer to what they said they want to build and to the one concrete next step for their stage (sign in and create a TeamSpace; describe the app to the Studio agent; connect a service; start a Preview; publish to Live; add a Trigger so the Live app runs on its own). For blocked, name the failure plainly from the usage data and offer help. Offer a reply or a short call, never a sales pitch. Never mention tracking, metrics, dashboards or how often they sign in, and never invent facts: use only the sign-up data, the review notes and the usage data. Use the customer's name exactly as the sign-up data gives it.
 4. Admin replies arrive as "[slack <ts>] <@user>: <text>":
    - "send": call send_nudge, which sends the latest drafted nudge. After each send_nudge that is not a refusal, post exactly one note with reply_in_thread with its outcome: sent; failed and nothing was sent, with the reason; or outcome unknown, so the admins check Sent Mail. Never call send_nudge again after an unknown outcome.
    - "skip": do not send; say so in one short reply_in_thread.
@@ -55,7 +55,7 @@ export function firstOnboardingMessage(account: Account, context: SignupContext)
   for (const key of ["jobTitle", "company", "purpose"] as const) {
     const value = account[key]?.trim();
     if (value) {
-      facts[key] = value;
+      facts[key === "purpose" && isInviteCode(value) ? "inviteCode" : key] = value;
     }
   }
   const review: Record<string, unknown> = { approvedBy: context.approvedBy };
@@ -289,7 +289,7 @@ export function createOnboardingConnectorTools(services: OnboardingServices): To
       const { usage, assessment } = await freshUsage(accountId, call);
       return [
         `:rocket: *Onboarding:* ${oneLine(account.displayName, "(no name)")} (${oneLine(account.email, "")})${account.company?.trim() ? ` · ${oneLine(account.company, "")}` : ""}`,
-        ...(account.purpose?.trim() ? [`*What brings them here (self-reported):* ${oneLine(account.purpose, "")}`] : []),
+        ...(account.purpose?.trim() && !isInviteCode(account.purpose) ? [`*What brings them here (self-reported):* ${oneLine(account.purpose, "")}`] : []),
         `*${oneLine(report.headline, "")}*`,
         ...metricsLines(usage, assessment),
         ...report.insights.map((line) => `• ${oneLine(line, "")}`),

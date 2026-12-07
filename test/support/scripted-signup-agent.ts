@@ -70,7 +70,7 @@ export function decideNextStep(userTexts: readonly string[], seen: readonly Seen
       recommendation: isRejected ? "reject" : "approve",
       reasons: isRejected ? ["The email domain is disposable"] : ["Maintains <durable-queue> & more (340 stars) on GitHub"],
       emailSubject: "Welcome to Dex Cloud",
-      emailBody: "Hi Ada,\n\nWelcome to Dex Cloud (draft 1).\n\nOrder Processing, close to your queue work: https://docs.superdurable.io/examples/order-processing/\nCustomer Refund, the Quick Start example: https://docs.superdurable.io/examples/customer-refund/\n\nLong\nCEO and co-founder, SuperDurable",
+      emailBody: "Hi Ada,\n\nWelcome to Dex Cloud (draft 1).\n\nOrder Support Agent, an agent with approvals: https://docs.superdurable.io/examples/order-support-agent/\nCustomer Refund, the Quick Start example: https://docs.superdurable.io/examples/customer-refund/\n\nLong\nCEO and co-founder, SuperDurable",
     });
     return follow([tool("github_user", { login }), review], seen);
   }

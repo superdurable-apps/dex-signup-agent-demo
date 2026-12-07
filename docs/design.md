@@ -263,15 +263,23 @@ exactly one note of it with reply_in_thread, which is also the review's closing 
 
 The prompt lists the twelve examples of [docs.superdurable.io/examples](https://docs.superdurable.io/examples/), each
 with its link, what it does and its SDKs. The model links the 2 or 3 closest to what the applicant wants to build:
-`purpose` first, then `company` and `jobTitle`, then its research. A third only when it fits clearly too. With nothing
-to go on, it links Customer Refund (the Quick Start example) and Order Support Agent for an agent builder, else Order
-Processing. Each example gets one line: its name, why it fits, and the link; a Chinese email links the `/zh-Hans` copy.
+`purpose` first, then `company` and `jobTitle`, then its research. At least one is an AI agent example (Sign-up Review
+Agent, Release Watch Agent or Order Support Agent), and a third only when it fits clearly too. With nothing to go on, it
+links Customer Refund (the Quick Start example) and Order Support Agent. Each example gets one line: its name, why it fits, and the link; a Chinese email links the `/zh-Hans` copy.
 
 The tools check the links, so a made-up one never reaches Slack: post_review and post_draft refuse any
 docs.superdurable.io link that is not one of the listed pages, and post_review refuses a first draft that links fewer
-than 2 or more than 3 of them. A refusal posts nothing, and the model fixes the email and calls again. post_draft does
+than 2 or more than 3 of them, or none of the agent examples. A refusal posts nothing, and the model fixes the email and calls again. post_draft does
 not count, so a reviewer can ask for other examples or none. When the docs add or rename an example, change the list
 in `signupAgentPrompt` and copy the prompt into `eino/internal/signup/prompt.txt`.
+
+## Invite codes
+
+Applicants type their invite code into "What brings you here?". `inviteCodes` in `src/signup-agent.ts` (and
+`InviteCodes` in the Go harness) lists the codes, now only `durable-friends`; a `purpose` that equals one, case,
+punctuation and a final "s" aside, reaches the agent as `inviteCode` instead of `purpose`, and the review post shows it
+as *Invite code*. The prompt says it is never a purpose and never goes in the email. The onboarding agent reads it the
+same way. Add a code to both lists when a new one goes out.
 
 ## Reply routing and the Trigger
 

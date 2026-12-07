@@ -145,7 +145,7 @@ func DecideNextStep(userTexts []string, seen []SeenResult) ScriptedStep {
 		}
 		review := tool("post_review", map[string]any{
 			"recommendation": recommendation, "reasons": reasons, "emailSubject": "Welcome to Dex Cloud",
-			"emailBody": "Hi Ada,\n\nWelcome to Dex Cloud (draft 1).\n\nOrder Processing, close to your queue work: https://docs.superdurable.io/examples/order-processing/\nCustomer Refund, the Quick Start example: https://docs.superdurable.io/examples/customer-refund/\n\nLong\nCEO and co-founder, SuperDurable",
+			"emailBody": "Hi Ada,\n\nWelcome to Dex Cloud (draft 1).\n\nOrder Support Agent, an agent with approvals: https://docs.superdurable.io/examples/order-support-agent/\nCustomer Refund, the Quick Start example: https://docs.superdurable.io/examples/customer-refund/\n\nLong\nCEO and co-founder, SuperDurable",
 		})
 		return follow([]ScriptedStep{tool("github_user", map[string]any{"login": login}), review}, seen)
 	}

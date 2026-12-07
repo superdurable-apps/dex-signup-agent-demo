@@ -25,7 +25,7 @@ var DocsExampleLinks = func() map[string]bool {
 
 // DocsLinkProblem says why an email's docs links cannot go out, or "" when they can: every docs.superdurable.io link
 // must be one of the listed examples (the /zh-Hans copy of a page counts as that page), and the first draft must link
-// 2 or 3 of them. It is src/signup-agent.ts docsLinkProblem.
+// 2 or 3 of them, at least one an AI agent example. It is src/signup-agent.ts docsLinkProblem.
 func DocsLinkProblem(body string, requireExamples bool) string {
 	linked := map[string]bool{}
 	for _, found := range docsLinkPattern.FindAllString(body, -1) {
@@ -45,5 +45,45 @@ func DocsLinkProblem(body string, requireExamples bool) string {
 	if requireExamples && (len(linked) < 2 || len(linked) > 3) {
 		return fmt.Sprintf("the email links %d Dex examples; link the 2 or 3 closest to what the applicant wants to build", len(linked))
 	}
+	if requireExamples {
+		for link := range linked {
+			if AgentExampleLinks[link] {
+				return ""
+			}
+		}
+		return "the email links no AI agent example; link at least one of Sign-up Review Agent, Release Watch Agent and Order Support Agent"
+	}
 	return ""
+}
+
+// AgentExampleLinks are the AI agent examples: a first draft links at least one.
+var AgentExampleLinks = map[string]bool{
+	"https://docs.superdurable.io/examples/sign-up-review-agent/": true,
+	"https://docs.superdurable.io/examples/release-watch-agent/":  true,
+	"https://docs.superdurable.io/examples/order-support-agent/":  true,
+}
+
+// InviteCodes are the invite codes applicants type into "What brings you here?". Such an answer reaches the agent as
+// inviteCode, never as purpose, and the review post labels it. It is src/signup-agent.ts inviteCodes.
+var InviteCodes = []string{"durable-friends"}
+
+var nonCodeCharacters = regexp.MustCompile(`[^a-z0-9]`)
+
+func codeForm(text string) string {
+	return strings.TrimSuffix(nonCodeCharacters.ReplaceAllString(strings.ToLower(text), ""), "s")
+}
+
+// IsInviteCode says whether an answer is one of the invite codes: case, punctuation and spacing aside, with or without
+// a final "s".
+func IsInviteCode(answer string) bool {
+	given := codeForm(answer)
+	if given == "" {
+		return false
+	}
+	for _, code := range InviteCodes {
+		if codeForm(code) == given {
+			return true
+		}
+	}
+	return false
 }
