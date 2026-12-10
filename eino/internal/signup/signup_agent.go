@@ -157,7 +157,7 @@ func ReviewPost(account Account, review ReviewInput, harness, sessionID string) 
 	lines = append(lines,
 		"*[draft 1]*",
 		emailBlock(review.EmailSubject, review.EmailBody),
-		"*Reply in this thread:* `approve`, `reject <reason>`, `hold`, or what to change in the email; after the approval, `send`.",
+		"*Reply in this thread:* `approve and send`, `approve` (then `send` later), `reject <reason>`, `hold`, or what to change in the email.",
 		reviewFooter(harness, sessionID),
 	)
 	return strings.Join(lines, "\n")
@@ -165,7 +165,7 @@ func ReviewPost(account Account, review ReviewInput, harness, sessionID string) 
 
 // DraftPost is a post_draft thread reply: the draft number, the email, and the footer for the account's status.
 func DraftPost(number int, subject, body string, isApproved bool) string {
-	footer := "Approve the account first (`approve`), then reply `send`, or write what to change."
+	footer := "Reply `approve and send`, or `approve` now and `send` later, or write what to change."
 	if isApproved {
 		footer = "Reply `send` to send this draft, or write what to change."
 	}

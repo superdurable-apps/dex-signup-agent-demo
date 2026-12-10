@@ -6,6 +6,7 @@ package signuptest
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"strings"
 
@@ -180,6 +181,20 @@ func DecideNextStep(userTexts []string, seen []SeenResult) ScriptedStep {
 		}
 		// The tool posts its own confirmation; the model says nothing more.
 		return follow([]ScriptedStep{tool("approve_account", nil)}, seen)
+	case reply == "approve and send":
+		// As the prompt says: the send follows only an approval, and one note gives both outcomes.
+		if len(seen) > 0 && !strings.Contains(seen[0].Output, `"approved"`) {
+			return ScriptedStep{Kind: "answer", Text: "The approval failed."}
+		}
+		output := ""
+		if len(seen) > 1 {
+			output = seen[1].Output
+		}
+		plan := []ScriptedStep{tool("approve_account", map[string]any{"sendFollows": true}), tool("send_welcome_email", nil)}
+		if note := SendOutcomeNote(output, email); note != "" {
+			plan = append(plan, tool("reply_in_thread", map[string]any{"text": fmt.Sprintf("Approved %s. %s", email, note)}), tool("finish_review", nil))
+		}
+		return follow(plan, seen)
 	case strings.HasPrefix(reply, "reject "):
 		isRejected := len(seen) > 0 && strings.Contains(seen[0].Output, `"rejected"`)
 		plan := []ScriptedStep{tool("reject_account", map[string]any{"reason": strings.TrimSpace(slackText)[len("reject "):]})}

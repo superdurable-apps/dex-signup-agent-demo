@@ -94,6 +94,15 @@ export function decideNextStep(userTexts: readonly string[], seen: readonly Seen
     // The tool posts its own confirmation; the model says nothing more.
     return follow([tool("approve_account")], seen);
   }
+  if (reply === "approve and send") {
+    // As the prompt says: the send follows only an approval, and one note gives both outcomes.
+    const approve = tool("approve_account", { sendFollows: true });
+    if (seen[0] !== undefined && !seen[0].output.includes('"approved"')) {
+      return { kind: "answer", text: "The approval failed." };
+    }
+    const note = sendOutcomeNote(seen[1]?.output ?? "", email);
+    return follow([approve, tool("send_welcome_email"), ...(note === undefined ? [] : [tool("reply_in_thread", { text: `Approved ${email}. ${note}` }), tool("finish_review")])], seen);
+  }
   if (reply?.startsWith("reject ")) {
     const isRejected = seen[0]?.output.includes('"rejected"') === true;
     return follow([tool("reject_account", { reason: slack!.trim().slice("reject ".length) }), ...(isRejected ? [tool("reply_in_thread", { text: "Review done: rejected." }), tool("finish_review")] : [])], seen);

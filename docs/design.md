@@ -24,6 +24,8 @@ The prompt is `signupAgentPrompt` in [`src/signup-agent.ts`](../src/signup-agent
 4. Replies arrive as `[slack <ts>] <@user>: <text>`, and only from listed reviewers:
    - `approve` → approve_account; `reject <reason>` → reject_account; unclear replies or disagreement → ask with
      reply_in_thread.
+   - `approve and send` → approve_account with `sendFollows: true`, then, only once approved, send_welcome_email and
+     one note of both outcomes. A reply that also asks for a change gets the new draft instead of the send.
    - `send` after the approval → send_welcome_email. If it fails in any way other than a refusal, never call it
      again: the email may have been sent.
    - `hold` → do nothing until the next reply.
@@ -45,9 +47,9 @@ The prompt is `signupAgentPrompt` in [`src/signup-agent.ts`](../src/signup-agent
 | `fetch_profile(url)` | Reads one public HTTPS page as text | `read` | `https` on port 443 only, no credentials in the URL, 1 MB, 10 s, 3 redirects; every resolved address must be public |
 | `github_user(login)` | GitHub public API: the user and their most starred repositories | `read` | |
 | `post_review(recommendation, reasons, emailSubject, emailBody)` | Slack `postChannelMessage` in the review channel: the review, draft 1 in a code block, the harness and the reply instructions. Its result holds the thread and draft 1, and is the session's record of the review | `non_idempotent_write`, one tool Step. Manifest: `limited`, `maxSends` 3; the app keeps that cap | Refused once the session's records hold a post_review that succeeded (`the review is already posted`) or whose outcome stayed unknown after the cap (`may have posted the review`) |
-| `post_draft(subject, body)` | Slack `postThreadReply` with `[draft <n>]`. Its result is the record of the new latest draft. The footer follows the account's status at post time: `Reply send to send this draft` once it is active, otherwise `Approve the account first` | Same as post_review | Needs the review thread. Refused when subject and body equal the latest draft. Not refused after an unknown outcome |
+| `post_draft(subject, body)` | Slack `postThreadReply` with `[draft <n>]`. Its result is the record of the new latest draft. The footer follows the account's status at post time: `Reply send to send this draft` once it is active, otherwise `Reply approve and send, or approve now and send later` | Same as post_review | Needs the review thread. Refused when subject and body equal the latest draft. Not refused after an unknown outcome |
 | `reply_in_thread(text)` | Slack `postThreadReply` | Same as post_review | Needs the review thread. Not refused after an unknown outcome |
-| `approve_account()` | ReviewAPI `approve`, then a thread reply with the outcome (see [Decisions](#decisions)) | The thread reply is the Step's one fenced write, with the same cap as post_review; as a best-effort note it gets one attempt, and the result says `posted`, `notPosted` or `unknown` (see [Sends and resends](#sends-and-resends)). The ReviewAPI call is plain HTTP, without a fence | See [Decisions](#decisions) |
+| `approve_account(sendFollows?)` | ReviewAPI `approve`, then a thread reply with the outcome (see [Decisions](#decisions)) | The thread reply is the Step's one fenced write, with the same cap as post_review; as a best-effort note it gets one attempt, and the result says `posted`, `notPosted` or `unknown` (see [Sends and resends](#sends-and-resends)). The ReviewAPI call is plain HTTP, without a fence | See [Decisions](#decisions) |
 | `reject_account(reason)` | ReviewAPI `reject` the same way, then `Rejected <name> (<email>): <reason>.` or `Rejection failed: <error>.` | Same as approve_account | Same as approve_account |
 | `send_welcome_email()` | Gmail `sendMessage` of the **latest posted draft** to the applicant. It posts nothing in the thread: the model posts one note of the outcome with reply_in_thread (see [The welcome email](#the-welcome-email)) | `non_idempotent_write`, one tool Step. Manifest: `limited`, `maxSends` 3; the app keeps that cap | The account is active and a draft is posted. Refused with `the welcome email for draft <n> was already sent in this review` after a send of that draft succeeded, and with `… may already have been sent in this review` when one stayed unknown after the cap |
 | `finish_review()` | Asks its own session to complete (a session never ends on its own): `Client.stopFlow` with `StopType.GRACEFUL_COMPLETE`. The rest of the turn runs, its result and the final assistant message are stored, and the session Flow closes `COMPLETED` (see [Ending a review](#ending-a-review)) | `idempotent_write` | The account is no longer pending |
@@ -65,6 +67,8 @@ reaches the model only as Dex's fixed unknown-outcome text, so the prompt has it
 - `posted`: the model never repeats it.
 - `notPosted`: nothing went out (Slack rejected the post, or a defect before the send), so the model posts the
   outcome once with reply_in_thread.
+- `notPosted` too when `sendFollows` is true and the approval worked: the one note the model posts after
+  send_welcome_email covers both. A failed approval still posts its own note.
 - `unknown`: the note may be in the thread (a lost answer, or a retry the attempt cannot tell from one), so the model
   never reposts it, which could duplicate it. The next time it writes in the thread, at the latest in its closing
   summary, it says that the note may be missing or duplicated and asks the admins to check the thread.

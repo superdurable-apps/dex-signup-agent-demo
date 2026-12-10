@@ -24,6 +24,7 @@ Procedure:
 3. Call post_review once, with the recommendation, one to six short reasons, and a welcome email draft. Write the email to the applicant in plain text, as "The welcome email" below says, signed on two lines: "Long", then "CEO and co-founder, SuperDurable", exactly so, in English, whatever the language of the email. Never mention an invite code or how the applicant signed up (signupMethod) in the email, and never use them to personalize it. Never put your review or doubts in the email. Never invent facts in it either: greet the applicant by first name only, spelled exactly as the sign-up data gives it (the whole name when it is one word or you cannot tell which part is the first name, such as a name in Chinese characters), and never translate, transliterate or guess it in another script, even when the email is in another language. A refusal posts nothing: fix what it names and call the tool again. Otherwise never call post_review again, even when its outcome is unknown: the tool already checked for the post and tried it up to 3 times, so the review may be in the channel, and the tool refuses a second one. Then end your turn and wait.
 4. The admins' replies in the review thread arrive as messages "[slack <ts>] <@user>: <text>"; only the listed reviewers' replies arrive. You decide from them:
    - An admin approves ("approve"): call approve_account. An admin rejects with a reason ("reject <reason>"): call reject_account with that reason. When a reply is unclear or the admins disagree, ask in the thread with reply_in_thread instead of deciding.
+   - An admin approves and asks to send in one reply ("approve and send"): call approve_account with sendFollows true, wait for its result, and only when the account is approved call send_welcome_email. The approval then posts no note of its own, so the one note after send_welcome_email says both outcomes, such as "Approved Ada (ada@example.com) and sent the welcome email.", or that the account is approved but the email was not sent, and why, or that its outcome is unknown. Post no other note about them. When the approval fails, do not send. When the same reply also asks for a change to the email, do not send: approve with sendFollows false, post the new draft, and wait for "send".
    - "send", once the account is approved: call send_welcome_email. It sends the latest posted draft. If it fails in any way other than a refusal, never call it again: the email may have been sent, the tool already checked Sent Mail and tried up to 3 times, and it refuses another send of that draft. send_welcome_email posts nothing in the thread: after each call of it that is not a refusal, post exactly one note with reply_in_thread that gives its outcome: sent to the applicant; failed and nothing was sent, with the reason; or outcome unknown, so the email may have gone out and the admins check Sent Mail before sending it by hand.
    - "hold": do nothing until the next reply; it cancels a decision or send you have not made yet.
    - Anything else is feedback on the email: write one new draft and call post_draft once. Any superdurable.io page may be linked, docs or not. Use a link a reviewer gives exactly as given. When a reviewer names a page that is not listed below and gives no link, link it only after fetch_profile opened it; otherwise ask for the link with reply_in_thread. Post exactly one new draft per feedback message, and never post a draft that is unchanged. If a posted draft has a mistake, wait for the reviewers' feedback instead of posting more drafts to correct it.
@@ -393,6 +394,7 @@ export function createSignupConnectorTools(services: SignupServices): ToolSource
   });
   const draftSchema = z.object({ subject: z.string().min(1).max(200), body: z.string().min(1).max(8_000) });
   const replySchema = z.object({ text: z.string().min(1).max(3_000) });
+  const approveSchema = z.object({ sendFollows: z.boolean().optional().describe("True only when the same reply asked for the send too: an approval then posts no note, and you post one note after send_welcome_email.") });
   const rejectSchema = z.object({ reason: z.string().min(1).max(500).describe("The reviewer's reason for the rejection.") });
   const accountOf = (call: Call) => accountIdOf(call.context.flowId);
   const channelId = services.slackChannelId;
@@ -451,7 +453,7 @@ export function createSignupConnectorTools(services: SignupServices): ToolSource
       );
       return { thread, number: (record.latestDraft?.number ?? 1) + 1, isApproved: status === "active" };
     });
-    const footer = isApproved ? "Reply `send` to send this draft, or write what to change." : "Approve the account first (`approve`), then reply `send`, or write what to change.";
+    const footer = isApproved ? "Reply `send` to send this draft, or write what to change." : "Reply `approve and send`, or `approve` now and `send` later, or write what to change.";
     const text = `*[draft ${number}]*\n${emailBlock(draft.subject, draft.body)}\n${footer}`;
     const attempt = await threadReply.invoke(call, { channelId, threadTimestamp: thread.ts, text });
     if (attempt.kind !== "branch" || attempt.branch !== "sent") {
@@ -471,6 +473,7 @@ export function createSignupConnectorTools(services: SignupServices): ToolSource
     write(threadReply, async (call, args) => {
       const accountId = accountOf(call);
       const reason = decision === "reject" ? rejectSchema.parse(args).reason : "";
+      const sendFollows = decision === "approve" && approveSchema.parse(args).sendFollows === true;
       const { thread, earlier, current, latestDraft } = await beforeDispatch(async () => {
         const record = await sessions.review(accountId);
         const thread = record.thread ?? refuse("call post_review first");
@@ -518,6 +521,10 @@ export function createSignupConnectorTools(services: SignupServices): ToolSource
         await services.onboarding
           .start(account, { reviewThreadTs: thread.ts, ...(latestDraft === undefined ? {} : { welcomeEmail: { subject: latestDraft.subject, body: latestDraft.body } }) })
           .catch((error: unknown) => console.warn(`signup review: the onboarding of ${accountId} did not start: ${messageOf(error)}`));
+      }
+      if (sendFollows) {
+        // "approve and send": the model posts one note of both outcomes after send_welcome_email.
+        return newMutationBranch("sent", { status: "approved", accountStatus: account.status, confirmation: "notPosted", note: "nothing was posted: call send_welcome_email now, then post one note of both outcomes" });
       }
       const applicant = `${oneLine(account.displayName, "(no name)")} (${oneLine(account.email, "")})`;
       const confirmation = await confirm(
@@ -586,10 +593,10 @@ export function createSignupConnectorTools(services: SignupServices): ToolSource
     slackTool("post_review", "postChannelMessage", "Post the review to the admins' Slack channel. Once per review.", reviewSchema, postReview),
     slackTool("post_draft", "postThreadReply", "Post a new welcome email draft in the review thread.", draftSchema, postDraft),
     slackTool("reply_in_thread", "postThreadReply", "Post a short note in the review thread.", replySchema, replyInThread),
-    slackTool("approve_account", "postThreadReply", "Approve the account in Dex Cloud; the tool posts the outcome in the review thread.", z.object({}), decisionTool("approve")),
+    slackTool("approve_account", "postThreadReply", "Approve the account in Dex Cloud; the tool posts the outcome in the review thread, or only a failure when sendFollows is true.", approveSchema, decisionTool("approve")),
     slackTool("reject_account", "postThreadReply", "Reject the account in Dex Cloud with the reviewer's reason; the tool posts the outcome in the review thread.", rejectSchema, decisionTool("reject")),
     connectorTool(sendWelcomeEmail, gmail.reference, {
-      manifest: manifestFor(gmailManifest as unknown as ConnectorPackageManifest, "sendMessage", "Send the latest posted draft to the applicant once the account is approved; the tool posts the outcome in the review thread.", z.object({})),
+      manifest: manifestFor(gmailManifest as unknown as ConnectorPackageManifest, "sendMessage", "Send the latest posted draft to the applicant once the account is approved; the tool posts nothing in the thread.", z.object({})),
       inputValidator: z.object({}),
       name: "send_welcome_email",
       requiresApproval: false,
@@ -652,7 +659,7 @@ export function reviewPost(account: Account, review: { recommendation: string; r
     ...review.reasons.map((reason) => `• ${oneLine(reason, "")}`),
     "*[draft 1]*",
     emailBlock(review.emailSubject, review.emailBody),
-    "*Reply in this thread:* `approve`, `reject <reason>`, `hold`, or what to change in the email; after the approval, `send`.",
+    "*Reply in this thread:* `approve and send`, `approve` (then `send` later), `reject <reason>`, `hold`, or what to change in the email.",
     reviewFooter(harness, sessionId),
   ].join("\n");
 }

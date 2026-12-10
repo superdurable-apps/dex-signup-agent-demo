@@ -67,6 +67,16 @@ func objectSchema(fields ...argumentField) func(map[string]any) []string {
 	}
 }
 
+// optionalBoolField is z.boolean().optional().
+func optionalBoolField(name string) argumentField {
+	return argumentField{name: name, optional: true, check: func(value any) []string {
+		if _, ok := value.(bool); !ok {
+			return []string{fmt.Sprintf("Invalid input: expected boolean, received %s", jsTypeOf(value))}
+		}
+		return nil
+	}}
+}
+
 // stringField is z.string() with optional .min(minimum) and .max(maximum); zero means no bound.
 func stringField(name string, minimum, maximum int) argumentField {
 	return argumentField{name: name, check: stringCheck(minimum, maximum)}

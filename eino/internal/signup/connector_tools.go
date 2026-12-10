@@ -279,19 +279,21 @@ func confirm(channelID string, thread ReviewThread, text string, invoke func(inp
 // The JSON Schemas of the connector tools' arguments, limited to the keywords Dex checks, as toolJsonSchema writes
 // them; validate checks the rest when the tool runs.
 const (
-	reviewSchema = `{"type":"object","properties":{"recommendation":{"type":"string","enum":["approve","reject"]},"reasons":{"type":"array","items":{"type":"string"},"description":"Facts you found, or what was missing."},"emailSubject":{"type":"string"},"emailBody":{"type":"string"}},"required":["recommendation","reasons","emailSubject","emailBody"],"additionalProperties":false}`
-	draftSchema  = `{"type":"object","properties":{"subject":{"type":"string"},"body":{"type":"string"}},"required":["subject","body"],"additionalProperties":false}`
-	replySchema  = `{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}`
-	rejectSchema = `{"type":"object","properties":{"reason":{"type":"string","description":"The reviewer's reason for the rejection."}},"required":["reason"],"additionalProperties":false}`
-	emptySchema  = `{"type":"object","properties":{},"additionalProperties":false}`
+	reviewSchema  = `{"type":"object","properties":{"recommendation":{"type":"string","enum":["approve","reject"]},"reasons":{"type":"array","items":{"type":"string"},"description":"Facts you found, or what was missing."},"emailSubject":{"type":"string"},"emailBody":{"type":"string"}},"required":["recommendation","reasons","emailSubject","emailBody"],"additionalProperties":false}`
+	draftSchema   = `{"type":"object","properties":{"subject":{"type":"string"},"body":{"type":"string"}},"required":["subject","body"],"additionalProperties":false}`
+	replySchema   = `{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}`
+	rejectSchema  = `{"type":"object","properties":{"reason":{"type":"string","description":"The reviewer's reason for the rejection."}},"required":["reason"],"additionalProperties":false}`
+	approveSchema = `{"type":"object","properties":{"sendFollows":{"type":"boolean","description":"True only when the same reply asked for the send too: an approval then posts no note, and you post one note after send_welcome_email."}},"additionalProperties":false}`
+	emptySchema   = `{"type":"object","properties":{},"additionalProperties":false}`
 )
 
 var (
-	validateReview = objectSchema(enumField("recommendation", "approve", "reject"), stringArrayField("reasons", 1, 6, 1, 500), stringField("emailSubject", 1, 200), stringField("emailBody", 1, 8_000))
-	validateDraft  = objectSchema(stringField("subject", 1, 200), stringField("body", 1, 8_000))
-	validateReply  = objectSchema(stringField("text", 1, 3_000))
-	validateReject = objectSchema(stringField("reason", 1, 500))
-	validateEmpty  = objectSchema()
+	validateReview  = objectSchema(enumField("recommendation", "approve", "reject"), stringArrayField("reasons", 1, 6, 1, 500), stringField("emailSubject", 1, 200), stringField("emailBody", 1, 8_000))
+	validateDraft   = objectSchema(stringField("subject", 1, 200), stringField("body", 1, 8_000))
+	validateReply   = objectSchema(stringField("text", 1, 3_000))
+	validateReject  = objectSchema(stringField("reason", 1, 500))
+	validateApprove = objectSchema(optionalBoolField("sendFollows"))
+	validateEmpty   = objectSchema()
 )
 
 func reviewOf(arguments map[string]any) ReviewInput {
@@ -495,6 +497,13 @@ func signupConnectorTools(services *Services) []connectorTool {
 				state := confirm(channelID, thread, fmt.Sprintf("%s failed: %s.", noun, oneLineText(messageOf(err), "unknown error")), invoke)
 				return connectorResult{}, &dexagents.ToolExecutionError{Message: fmt.Sprintf("%s_account failed: %s (thread note: %s)", decision, messageOf(err), state)}
 			}
+			if sendFollows, _ := arguments["sendFollows"].(bool); sendFollows && decision == "approve" {
+				// "approve and send": the model posts one note of both outcomes after send_welcome_email.
+				return sentValue(map[string]any{
+					"status": "approved", "accountStatus": account.Status, "confirmation": ConfirmationNotPosted,
+					"note": "nothing was posted: call send_welcome_email now, then post one note of both outcomes",
+				}), nil
+			}
 			text := fmt.Sprintf("Rejected %s: %s.", applicantLine(account), oneLineText(reason, "no reason given"))
 			status := "rejected"
 			if decision == "approve" {
@@ -576,8 +585,8 @@ func signupConnectorTools(services *Services) []connectorTool {
 		{name: "post_review", connector: "slack", operationID: "postChannelMessage", description: "Post the review to the admins' Slack channel. Once per review.", schema: reviewSchema, validate: validateReview, attempt: postReview},
 		{name: "post_draft", connector: "slack", operationID: "postThreadReply", description: "Post a new welcome email draft in the review thread.", schema: draftSchema, validate: validateDraft, attempt: postDraft},
 		{name: "reply_in_thread", connector: "slack", operationID: "postThreadReply", description: "Post a short note in the review thread.", schema: replySchema, validate: validateReply, attempt: replyInThread},
-		{name: "approve_account", connector: "slack", operationID: "postThreadReply", description: "Approve the account in Dex Cloud; the tool posts the outcome in the review thread.", schema: emptySchema, validate: validateEmpty, attempt: decisionTool("approve")},
+		{name: "approve_account", connector: "slack", operationID: "postThreadReply", description: "Approve the account in Dex Cloud; the tool posts the outcome in the review thread, or only a failure when sendFollows is true.", schema: approveSchema, validate: validateApprove, attempt: decisionTool("approve")},
 		{name: "reject_account", connector: "slack", operationID: "postThreadReply", description: "Reject the account in Dex Cloud with the reviewer's reason; the tool posts the outcome in the review thread.", schema: rejectSchema, validate: validateReject, attempt: decisionTool("reject")},
-		{name: "send_welcome_email", connector: "gmail", operationID: "sendMessage", description: "Send the latest posted draft to the applicant once the account is approved; the tool posts the outcome in the review thread.", schema: emptySchema, validate: validateEmpty, attempt: sendWelcomeEmail},
+		{name: "send_welcome_email", connector: "gmail", operationID: "sendMessage", description: "Send the latest posted draft to the applicant once the account is approved; the tool posts nothing in the thread.", schema: emptySchema, validate: validateEmpty, attempt: sendWelcomeEmail},
 	}
 }
