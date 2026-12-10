@@ -26,6 +26,7 @@ func TestSignupReviewScenarios(t *testing.T) {
 		run  func(*suite, *testing.T)
 	}{
 		{"a reviewer revises, approves and sends through Slack replies; the tools confirm each step and the review ends", (*suite).reviseApproveAndSend},
+		{"approve and send in one reply does both and posts one note", (*suite).approveAndSendInOne},
 		{"the same Slack event delivered twice is handled once", (*suite).sameEventTwice},
 		{"a reviewer's reply in a thread that is no review's is dropped", (*suite).replyInAnUnrelatedThread},
 		{"an approval the server refuses posts the failure in the thread", (*suite).approvalRefused},
@@ -61,6 +62,20 @@ func TestSignupReviewScenarios(t *testing.T) {
 	equal(t, strings.Join(current.model.OfferedTools(), ","), "approve_account,fetch_profile,finish_review,github_user,post_draft,post_review,reject_account,reply_in_thread,send_welcome_email")
 }
 
+func (current *suite) approveAndSendInOne(t *testing.T) {
+	started := current.startReview(t, "bothinone", 1710000610)
+	accountID, sessionID := started.accountID, started.sessionID
+	current.gmail.SendMessage().ForFlow(sessionID).Respond(sent("gmail-both"))
+	before := len(current.threadReplies(sessionID))
+	current.replyAndWait(t, sessionID, started.thread, "approve and send")
+	current.waitForEnd(t, sessionID)
+	account := current.reviewAPI.AccountOf(accountID)
+	equal(t, account.Status, "active")
+	equal(t, len(current.decisionsOf(accountID)), 1)
+	equal(t, len(current.sendsOf(sessionID)), 1)
+	equal(t, strings.Join(current.threadReplies(sessionID)[before:], "|"), fmt.Sprintf("Approved %s. Sent the welcome email to %s.", account.Email, account.Email))
+}
+
 func (current *suite) reviseApproveAndSend(t *testing.T) {
 	started := current.startReview(t, "ada", 1710000100)
 	accountID, sessionID, thread, post := started.accountID, started.sessionID, started.thread, started.post
@@ -94,7 +109,7 @@ func (current *suite) reviseApproveAndSend(t *testing.T) {
 	feedbackTS := current.replyAndWait(t, sessionID, thread, "Mention durable-queue")
 	equal(t, len(current.decisionsOf(accountID)), 0)
 	match(t, "\\*\\[draft 2\\]\\*\n```\nSubject: Welcome to Dex Cloud\n\nHi Ada,\n\nWelcome to Dex Cloud. Revised: mention durable-queue", last(current.threadReplies(sessionID)))
-	match(t, "Approve the account first \\(`approve`\\), then reply `send`, or write what to change\\.$", last(current.threadReplies(sessionID)))
+	match(t, "Reply `approve and send`, or `approve` now and `send` later, or write what to change\\.$", last(current.threadReplies(sessionID)))
 
 	current.replyAndWait(t, sessionID, thread, "approve")
 	decisions := current.decisionsOf(accountID)

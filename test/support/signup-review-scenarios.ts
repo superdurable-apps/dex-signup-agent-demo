@@ -242,7 +242,7 @@ export function registerSignupReviewScenarios(setup: SignupReviewScenarioSetup):
     const feedbackTs = await replyAndWait(sessionId, thread, "Mention durable-queue");
     assert.equal(decisionsOf(accountId).length, 0);
     assert.match(threadReplies(sessionId).at(-1)!, /\*\[draft 2\]\*\n```\nSubject: Welcome to Dex Cloud\n\nHi Ada,\n\nWelcome to Dex Cloud. Revised: mention durable-queue/);
-    assert.match(threadReplies(sessionId).at(-1)!, /Approve the account first \(`approve`\), then reply `send`, or write what to change\.$/);
+    assert.match(threadReplies(sessionId).at(-1)!, /Reply `approve and send`, or `approve` now and `send` later, or write what to change\.$/);
 
     await replyAndWait(sessionId, thread, "approve");
     assert.deepEqual(decisionsOf(accountId), [{ operation: "approve", accountId, requestId: `${sessionId}-approve`, expectedRevision: 0, suppressApprovedMail: true }]);
@@ -271,6 +271,27 @@ export function registerSignupReviewScenarios(setup: SignupReviewScenarioSetup):
     // A reply in the thread of the finished review cannot reach its closed session: it is consumed as undeliverable.
     const { eventId } = thread.reply(reviewerId, "one more thing");
     await pollUntil(() => (logger.find("trigger event skipped: undeliverable", "event_id", eventId).length === 1 ? true : undefined), { description: "the late reply consumed", ...waitOptions });
+  });
+
+  test(`${setup.harnessName}: approve and send in one reply does both and posts one note`, async () => {
+    const { accountId, sessionId, thread } = await startReview("bothinone", 1710000610);
+    gmail.sendMessage().forFlow(sessionId).respond(sent("gmail-both"));
+    const before = threadReplies(sessionId).length;
+    await replyAndWait(sessionId, thread, "approve and send");
+    await waitForEnd(sessionId);
+    const { email, status } = reviewApi.accountOf(accountId)!;
+    assert.equal(status, "active");
+    assert.equal(decisionsOf(accountId).length, 1);
+    assert.equal(sendsOf(sessionId).length, 1);
+    assert.deepEqual(threadReplies(sessionId).slice(before), [`Approved ${email}. Sent the welcome email to ${email}.`]);
+  });
+
+  test(`${setup.harnessName}: approve and send whose approval is refused posts the failure and sends nothing`, async () => {
+    const { sessionId, thread } = await startReview("bothrefused", 1710000611);
+    reviewApi.refuseNext("approve");
+    await replyAndWait(sessionId, thread, "approve and send");
+    assert.equal(sendsOf(sessionId).length, 0);
+    assert.match(threadReplies(sessionId).at(-1) ?? "", /^Approval failed: /);
   });
 
   test(`${setup.harnessName}: the same Slack event delivered twice is handled once`, async () => {
