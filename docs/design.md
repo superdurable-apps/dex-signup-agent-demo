@@ -15,10 +15,10 @@ The prompt is `signupAgentPrompt` in [`src/signup-agent.ts`](../src/signup-agent
    one is not mentioned.
 2. **Decide** on a recommendation, weighing `purpose`, `company` and `jobTitle` when given, but never as proof on
    their own. Never invent facts: every reason is something a tool returned, something the sign-up data says (the
-   three answers called self-reported), or the absence of information.
+   three answers called self-reported), a guess labelled as one, or the absence of information.
 3. Call **post_review** once, with the recommendation, one to six short reasons and a welcome email draft. The
-   applicant's name is used exactly as the sign-up data gives it. The email links 2 or 3 Dex examples (see
-   [Dex examples in the email](#dex-examples-in-the-email)), never mentions an invite code or the sign-up method, and is
+   applicant's first name is spelled exactly as the sign-up data gives it. The email follows
+   [The welcome email's wording](#the-welcome-emails-wording), never mentions an invite code or the sign-up method, and is
    signed "Long" / "CEO and co-founder, SuperDurable". Never call post_review again, even when its outcome is
    unknown. Then end the turn and wait.
 4. Replies arrive as `[slack <ts>] <@user>: <text>`, and only from listed reviewers:
@@ -259,19 +259,31 @@ exactly one note of it with reply_in_thread, which is also the review's closing 
   and the draft counts as possibly sent. The model sees only Dex's unknown-outcome text; its note, as the prompt
   says, tells the admins that the email may have gone out and to check Sent Mail before sending it by hand.
 
-## Dex examples in the email
+## The welcome email's wording
 
-The prompt lists the twelve examples of [docs.superdurable.io/examples](https://docs.superdurable.io/examples/), each
-with its link, what it does and its SDKs. The model links the 2 or 3 closest to what the applicant wants to build:
-`purpose` first, then `company` and `jobTitle`, then its research. At least one is an AI agent example (Sign-up Review
-Agent, Release Watch Agent or Order Support Agent), and a third only when it fits clearly too. With nothing to go on, it
-links Sign-up Review Agent and Release Watch Agent, complete agents that run on Dex Cloud; the email calls them agents, not apps. Each example gets one line: its name, why it fits, and the link; a Chinese email links the `/zh-Hans` copy.
+The prompt's "The welcome email" section holds the reviewers' standing feedback, so each draft starts from it:
 
-The tools check the links, so a made-up one never reaches Slack: post_review and post_draft refuse any
-docs.superdurable.io link that is not one of the listed pages, and post_review refuses a first draft that links fewer
-than 2 or more than 3 of them, or none of the agent examples. A refusal posts nothing, and the model fixes the email and calls again. post_draft does
-not count, so a reviewer can ask for other examples or none. When the docs add or rename an example, change the list
-in `signupAgentPrompt` and copy the prompt into `eino/internal/signup/prompt.txt`.
+- **Only what the applicant shared** personalizes the email: name, `purpose`, `company`, `jobTitle`, and a GitHub or
+  website link they gave. The agent may guess a GitHub account or a company for the review post, labelled as a guess; a
+  guess never reaches the email.
+- **Short**: about 100 words.
+- **One docs link by default**, with no example named, chosen only from what the applicant shared: the
+  [docs home](https://docs.superdurable.io/) when nothing says what they build,
+  [Build AI Agents](https://docs.superdurable.io/build-ai-agents/) when they are most likely building agents, and the
+  [Quick Start](https://docs.superdurable.io/quick-start/) for anything else. Examples replace it only when `purpose`
+  says what they want to build and one clearly fits: the closest one to three, each on a line of its own. A Chinese
+  email links the `/zh-Hans` copy.
+- **First name only** in the greeting, or the whole name when the first name is unclear.
+- **The same sentence** says what Dex Cloud is every time, and the prompt shows the whole email for an applicant who
+  gave no purpose.
+- **No em dashes.**
+
+The tools check what code can check: post_review and post_draft refuse an em dash, and post_review refuses a first draft
+of more than 130 words (`firstDraftWordLimit`; two Chinese characters count as one word). A refusal posts nothing, and
+the model fixes the email and calls again. post_draft does not count words, so a reviewer can ask for a longer email.
+Any superdurable.io page may be linked, and no tool checks links: the prompt tells the model never to invent one, and a
+reviewer reads every draft before it is sent. Change the prompt in `signupAgentPrompt` and copy it into
+`eino/internal/signup/prompt.txt`.
 
 ## Invite codes
 
